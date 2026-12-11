@@ -16,6 +16,9 @@ const DESTRUCTIVE_TOOLS = new Set([
   "jenkins_toggle_node_offline",
   "jenkins_quiet_down",
   "jenkins_safe_restart",
+  // Both run caller-supplied pipeline code on Jenkins.
+  "jenkins_replay_build",
+  "jenkins_create_job",
 ])
 
 const annotationsOf = (name: string) =>

@@ -2,14 +2,16 @@
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=node.js&logoColor=white)
-![npm](https://img.shields.io/npm/v/@kud/mcp-jenkins?style=flat-square&color=CB3837)
+![npm](https://img.shields.io/npm/v/@salvatore-coppola/mcp-jenkins?style=flat-square&color=CB3837)
 ![MIT](https://img.shields.io/badge/licence-MIT-22C55E?style=flat-square)
 
 **Jenkins MCP server with bearer token authentication support**
 
-<a href="https://kud.io/projects/mcp-jenkins">Website</a> · <a href="https://kud.io/projects/mcp-jenkins/docs">Documentation</a>
+<a href="https://github.com/salvatore-coppola/mcp-jenkins">Repository</a> · <a href="https://github.com/salvatore-coppola/mcp-jenkins/tree/main/docs">Documentation</a>
 
 </div>
+
+> Fork of [kud/mcp-jenkins](https://github.com/kud/mcp-jenkins), published as `@salvatore-coppola/mcp-jenkins`, with security hardening: a read-only mode, credentials that never cross to another server, and stricter checks on tool arguments.
 
 ## Features
 
@@ -19,12 +21,12 @@
 - **Pipeline awareness** — retrieve stage-by-stage pipeline status, console logs, test results, and build artefacts
 - **Failure diagnosis** — `jenkins_diagnose_build` reads a failed build in one screen: failing stages, the error lines from their logs, report links and failed tests
 - **Node management** — list agents, toggle nodes online/offline, and inspect system info without leaving your AI client
-- **Zero-install usage** — run directly via `npx --yes @kud/mcp-jenkins@latest` with no local setup required
+- **Zero-install usage** — run directly via `npx --yes @salvatore-coppola/mcp-jenkins@latest` with no local setup required
 
 ## Install
 
 ```sh
-npm install -g @kud/mcp-jenkins
+npm install -g @salvatore-coppola/mcp-jenkins
 ```
 
 Or use without installing via `npx` (see Usage below).
@@ -38,7 +40,7 @@ Add the server to your MCP client config. The recommended approach uses environm
   "mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["--yes", "@kud/mcp-jenkins@latest"],
+      "args": ["--yes", "@salvatore-coppola/mcp-jenkins@latest"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com",
         "MCP_JENKINS_USER": "your_username",
@@ -97,6 +99,15 @@ time curl -u user:token 'https://pipeline.yourcompany.com/job/my-job/api/json'
 | `MCP_JENKINS_INSTANCES`    | Comma-separated instance names, pairing each name with a URL position.            | Hostname per URL |
 | `MCP_JENKINS_ALLOW_TOOLS`  | Comma-separated tool names: expose only these tools.                              | All tools        |
 | `MCP_JENKINS_BLOCK_TOOLS`  | Comma-separated tool names: hide these tools (ignored when the allowlist is set). | All tools        |
+| `MCP_JENKINS_READ_ONLY`    | `true` to expose only tools that never change Jenkins, whatever the lists say.    | `false`          |
+
+Credentials are positional: give one value per URL, or a single value only when every URL is on the same server. Any other count fails at startup, so a token is never sent to a server it was not issued for.
+
+### Security
+
+- Set `MCP_JENKINS_READ_ONLY=true` unless the assistant needs to change Jenkins. Console logs, commit messages and test output are written by whoever can push to your repositories, and text in them can try to steer the assistant into a write tool.
+- `jenkins_replay_build` with a modified `mainScript`, `jenkins_create_job` and `jenkins_update_job_config` run pipeline code you supply; they are annotated destructive, and a modified replay script needs `confirm: true`.
+- Prefer environment variables to `--api-token` / `--bearer-token`: command-line arguments are visible in the process list. Use `https://` URLs; a URL with embedded credentials is refused.
 
 ### Tools
 
@@ -113,7 +124,7 @@ time curl -u user:token 'https://pipeline.yourcompany.com/job/my-job/api/json'
 ## Development
 
 ```sh
-git clone https://github.com/kud/mcp-jenkins.git
+git clone https://github.com/salvatore-coppola/mcp-jenkins.git
 cd mcp-jenkins
 npm install
 npm run dev
@@ -125,4 +136,4 @@ To test interactively with the MCP Inspector:
 npm run inspect:dev
 ```
 
-📚 **Full documentation → [mcp-jenkins/docs](https://kud.io/projects/mcp-jenkins/docs)**
+📚 **Full documentation → [mcp-jenkins/docs](https://github.com/salvatore-coppola/mcp-jenkins/tree/main/docs)**

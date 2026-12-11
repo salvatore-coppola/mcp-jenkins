@@ -23,7 +23,7 @@ The server uses a **2-tier priority system** for configuration (highest to lowes
 
 ## ⏱️ Request Timeout
 
-Every request the server makes is bounded by one deadline, **10 000 ms** by default. It is the server that gives up, not Jenkins — so a slow instance surfaces as `Jenkins request timed out` even though nothing was refused.
+Every request the server makes is bounded by one deadline, **30 000 ms** by default. It is the server that gives up, not Jenkins — so a slow instance surfaces as `Jenkins request timed out` even though nothing was refused.
 
 ```bash
 export MCP_JENKINS_TIMEOUT_MS="30000"
@@ -64,6 +64,15 @@ export MCP_JENKINS_API_TOKEN="token1,token2"
 
 The number of values in `MCP_JENKINS_INSTANCES` must match the number of URLs.
 
+**Credentials are positional, one per URL.** `MCP_JENKINS_USER`, `MCP_JENKINS_API_TOKEN` and `MCP_JENKINS_BEARER_TOKEN` each take either one value per URL, or a single value that every instance shares — the latter only when all URLs are on the same server (same scheme, host and port), as in the `ci,prod` example above. Any other count fails at startup, so a token is never sent to a server it was not issued for. Leave a position empty for an instance that does not use that credential:
+
+```bash
+export MCP_JENKINS_URL="https://pipeline.yourcompany.com,https://legacy.yourcompany.com"
+export MCP_JENKINS_BEARER_TOKEN="bearer_for_pipeline,"
+export MCP_JENKINS_USER=",legacy_user"
+export MCP_JENKINS_API_TOKEN=",legacy_token"
+```
+
 Then pass `instance` in tool calls:
 
 ```
@@ -93,11 +102,13 @@ export MCP_JENKINS_BLOCK_TOOLS="jenkins_delete_job,jenkins_trigger_build,jenkins
 
 If both are set, `MCP_JENKINS_ALLOW_TOOLS` takes precedence.
 
-**Read-only monitoring preset** — block all write/destructive tools:
+**Read-only mode** — expose only the tools that never change Jenkins:
 
 ```bash
-export MCP_JENKINS_BLOCK_TOOLS="jenkins_trigger_build,jenkins_stop_build,jenkins_delete_build,jenkins_cancel_queue,jenkins_enable_job,jenkins_disable_job,jenkins_delete_job,jenkins_create_job,jenkins_update_job_config,jenkins_rename_job,jenkins_copy_job,jenkins_toggle_node_offline,jenkins_quiet_down,jenkins_cancel_quiet_down,jenkins_safe_restart,jenkins_replay_build"
+export MCP_JENKINS_READ_ONLY=true
 ```
+
+Read-only mode applies on top of either list: a write tool stays hidden and refused even when `MCP_JENKINS_ALLOW_TOOLS` names it. It is the recommended setting whenever the assistant only needs to read builds — console logs, commit messages and test output come from whoever can push to your repositories, and text in them can try to steer the assistant into calling a write tool.
 
 ## 💡 Examples
 
@@ -116,7 +127,9 @@ MCP_JENKINS_USER=dev_user node dist/index.js --url https://jenkins.com --api-tok
 
 ## 🔐 Security Best Practices
 
-- ✅ Use environment variables (never hardcode tokens)
+- ✅ Use environment variables (never hardcode tokens). Tokens passed with `--api-token` or `--bearer-token` are visible to other users of the machine in the process list
+- ✅ Use `https://` URLs — the server warns at startup when a credential would travel over plain `http://`, and refuses a URL with credentials embedded in it (`https://user:token@host`)
+- ✅ Turn on `MCP_JENKINS_READ_ONLY=true` unless the assistant needs to change Jenkins
 - ✅ Use bearer tokens over basic auth when possible
 - ✅ Rotate tokens regularly
 - ✅ Use restricted tokens (limit permissions in Jenkins)

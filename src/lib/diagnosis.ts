@@ -143,7 +143,11 @@ export const parseBuildUrl = (
   const segments: string[] = []
   let i = 0
   while (parts[i] === "job" && parts[i + 1] !== undefined) {
-    segments.push(decodeURIComponent(parts[i + 1]))
+    try {
+      segments.push(decodeURIComponent(parts[i + 1]))
+    } catch {
+      throw Errors.invalidInput(`Malformed job segment in URL: ${url}`)
+    }
     i += 2
   }
   if (segments.length === 0)

@@ -1,7 +1,10 @@
 import { describe, it, expect, afterEach, vi } from "vitest"
 import { installFakeJenkins, type FakeJob } from "../helpers/fake-jenkins.js"
 import { makeClient } from "../helpers/client.js"
-import { getConsoleLog } from "../../src/lib/console-log.js"
+import {
+  getConsoleLog,
+  matchLinesWithTimeout,
+} from "../../src/lib/console-log.js"
 
 const WORKFLOW = "org.jenkinsci.plugins.workflow.job.WorkflowJob"
 
@@ -161,5 +164,21 @@ describe("getConsoleLog — pattern", () => {
     expect(result.matches).toHaveLength(500)
     expect(result.totalMatches).toBe(700)
     expect(result.truncated).toBe(true)
+  })
+})
+
+describe("pattern matching off the main thread", () => {
+  it("matches with the regex in the worker, CRLF stripped", async () => {
+    expect(
+      await matchLinesWithTimeout("ok\r\nERROR one\nfine\nERROR two\r\n", "^ERROR"),
+    ).toEqual([1, 3])
+  })
+
+  it("stops a catastrophically backtracking pattern at the deadline", async () => {
+    const started = Date.now()
+    await expect(
+      matchLinesWithTimeout("a".repeat(40) + "!", "(a+)+$", 200),
+    ).rejects.toMatchObject({ code: "INVALID_INPUT" })
+    expect(Date.now() - started).toBeLessThan(3000)
   })
 })

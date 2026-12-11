@@ -1,3 +1,4 @@
+import { Worker } from "node:worker_threads"
 import { JenkinsClient } from "@kud/jenkins"
 import { Errors } from "../common/index.js"
 import { isNotFound } from "./errors.js"
@@ -14,6 +15,10 @@ export const CONSOLE_LOG_DEFAULT_MAX_BYTES = 204800
 export const CONSOLE_LOG_MAX_BYTES_LIMIT = 1048576
 export const CONSOLE_LOG_MAX_MATCHES = 500
 export const DEFAULT_SNIPPET_LENGTH = 200
+// How long a pattern may spend on one log. The pattern comes from the model,
+// and a regex such as (a+)+$ backtracks exponentially on a long line; run on
+// the main thread it would freeze the whole server, every tool with it.
+export const PATTERN_TIMEOUT_MS = 5000
 
 export interface ConsoleLogMatch {
   line: number
@@ -113,29 +118,77 @@ const logTailResult = (
   }
 }
 
+// The regex runs in a worker that is terminated at the deadline, the only way
+// to stop a backtracking match in JavaScript. It answers with the 0-based
+// indexes of the matching lines.
+const MATCH_WORKER = `
+const { parentPort, workerData } = require("node:worker_threads")
+const re = new RegExp(workerData.pattern)
+const lines = workerData.log.split("\\n")
+const hits = []
+for (let i = 0; i < lines.length; i++) {
+  if (re.test(lines[i].replace(/\\r$/, ""))) hits.push(i)
+}
+parentPort.postMessage(hits)
+`
+
+export const matchLinesWithTimeout = (
+  log: string,
+  pattern: string,
+  timeoutMs = PATTERN_TIMEOUT_MS,
+): Promise<number[]> =>
+  new Promise((resolve, reject) => {
+    const worker = new Worker(MATCH_WORKER, {
+      eval: true,
+      workerData: { log, pattern },
+    })
+    const timer = setTimeout(() => {
+      void worker.terminate()
+      reject(
+        Errors.invalidInput(
+          `pattern took longer than ${timeoutMs} ms on this log; simplify it (avoid nested quantifiers such as (a+)+)`,
+        ),
+      )
+    }, timeoutMs)
+    worker.once("message", (hits: number[]) => {
+      clearTimeout(timer)
+      void worker.terminate()
+      resolve(hits)
+    })
+    worker.once("error", (err) => {
+      clearTimeout(timer)
+      reject(err)
+    })
+  })
+
 // Pattern shape: every matching line of the whole log with its 1-based line
 // number. A pattern that does not compile falls back to a plain substring
 // match so a caller is never blocked by regex syntax.
-const logPatternResult = (
+const logPatternResult = async (
   jobName: string,
   buildNumber: number,
   fullLog: string,
   pattern: string,
   maxBytes: number,
   snippetLength: number,
-): ConsoleLogResult => {
+): Promise<ConsoleLogResult> => {
   const lines = fullLog.split("\n")
-  let re: RegExp | null = null
+  let compiles = true
   try {
-    re = new RegExp(pattern)
+    new RegExp(pattern)
   } catch {
-    re = null
+    compiles = false
   }
+  const lineAt = (i: number) => lines[i].replace(/\r$/, "")
   const all: ConsoleLogMatch[] = []
-  for (let i = 0; i < lines.length; i++) {
-    const lineText = lines[i].replace(/\r$/, "")
-    const hit = re ? re.test(lineText) : lineText.includes(pattern)
-    if (hit) all.push({ line: i + 1, text: lineText })
+  if (compiles) {
+    for (const i of await matchLinesWithTimeout(fullLog, pattern))
+      all.push({ line: i + 1, text: lineAt(i) })
+  } else {
+    for (let i = 0; i < lines.length; i++) {
+      const lineText = lineAt(i)
+      if (lineText.includes(pattern)) all.push({ line: i + 1, text: lineText })
+    }
   }
   const matches: ConsoleLogMatch[] = []
   let returnedBytes = 0
@@ -257,7 +310,7 @@ export const getConsoleLog = async (
       ),
     )
     if (pattern !== undefined) {
-      return logPatternResult(
+      return await logPatternResult(
         jobName,
         bn,
         fullLog,

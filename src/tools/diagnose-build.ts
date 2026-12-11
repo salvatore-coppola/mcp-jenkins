@@ -3,6 +3,7 @@ import { Errors } from "../common/index.js"
 import { isNotFound } from "../lib/errors.js"
 import { buildNotFoundError, getLastBuild } from "../lib/builds.js"
 import { formatDiagnosis, parseBuildUrl } from "../lib/diagnosis.js"
+import { checkJobName, parseBuildNumber } from "../tool-input.js"
 
 export interface DiagnoseBuildInput {
   jobName?: string
@@ -16,7 +17,17 @@ export const diagnoseBuild = async (
   client: JenkinsClient,
   input: DiagnoseBuildInput,
 ) => {
-  const fromUrl = input.url ? parseBuildUrl(input.url, client.baseUrl) : null
+  const parsedUrl = input.url ? parseBuildUrl(input.url, client.baseUrl) : null
+  // The job and build read out of a URL get the same checks as the jobName
+  // and buildNumber arguments: the URL is decoded, so it can carry "." and
+  // ".." segments the dispatch-time validation never saw.
+  const fromUrl = parsedUrl && {
+    jobName: checkJobName(parsedUrl.jobName, "url"),
+    build:
+      parsedUrl.build === undefined
+        ? undefined
+        : parseBuildNumber(parsedUrl.build, "url build"),
+  }
   const jobName = fromUrl?.jobName ?? input.jobName
   if (!jobName) throw Errors.invalidInput("Pass jobName, or the build's url")
   if (

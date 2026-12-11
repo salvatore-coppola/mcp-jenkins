@@ -46,6 +46,7 @@ describe("replayBuild tool", () => {
       jobName: "my-pipeline",
       buildNumber: 7,
       mainScript: script,
+      confirm: true,
     })
 
     expect(mockClient.replayBuild).toHaveBeenCalledWith(
@@ -54,6 +55,25 @@ describe("replayBuild tool", () => {
       script,
     )
     expect(result).toEqual(mockResponse)
+  })
+
+  it("refuses a modified script without confirm, before any request", async () => {
+    await expect(
+      replayBuild(mockClient, {
+        jobName: "my-pipeline",
+        buildNumber: 7,
+        mainScript: "echo 'x'",
+      }),
+    ).rejects.toMatchObject({ code: "CONFIRM_REQUIRED" })
+    await expect(
+      replayBuild(mockClient, {
+        jobName: "my-pipeline",
+        buildNumber: 7,
+        mainScript: "echo 'x'",
+        confirm: false,
+      }),
+    ).rejects.toMatchObject({ code: "CONFIRM_REQUIRED" })
+    expect(mockClient.replayBuild).not.toHaveBeenCalled()
   })
 
   it("should return the queueUrl the client reports", async () => {

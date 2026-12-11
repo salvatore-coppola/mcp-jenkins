@@ -447,6 +447,7 @@ describe("builds", () => {
       jobName: "app",
       buildNumber: 3,
       mainScript: script,
+      confirm: true,
     })
     const post = fake.requests.find((r) => r.method === "POST")!
     expect(post.path).toBe("/job/app/3/replay/run")

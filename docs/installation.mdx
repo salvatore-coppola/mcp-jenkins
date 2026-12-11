@@ -8,13 +8,13 @@ description: Per-client setup guides for Claude Code, Claude Desktop, Cursor, VS
 **Option 1: Via npm (recommended)** — no installation needed, just use `npx` in your MCP config:
 
 ```bash
-npx --yes @kud/mcp-jenkins@latest
+npx --yes @salvatore-coppola/mcp-jenkins@latest
 ```
 
 **Option 2: Local installation:**
 
 ```bash
-git clone https://github.com/kud/mcp-jenkins.git
+git clone https://github.com/salvatore-coppola/mcp-jenkins.git
 cd mcp-jenkins
 npm install
 npm run build
@@ -43,14 +43,14 @@ claude mcp add --transport stdio --scope user jenkins \
   --env MCP_JENKINS_URL=https://pipeline.yourcompany.com \
   --env MCP_JENKINS_USER=your_username \
   --env MCP_JENKINS_API_TOKEN=your_api_token \
-  -- npx --yes @kud/mcp-jenkins@latest
+  -- npx --yes @salvatore-coppola/mcp-jenkins@latest
 ```
 
 **Via npm with CLI args:**
 
 ```bash
 claude mcp add --transport stdio --scope user jenkins \
-  -- npx --yes @kud/mcp-jenkins@latest \
+  -- npx --yes @salvatore-coppola/mcp-jenkins@latest \
   --url https://pipeline.yourcompany.com \
   --user your_username \
   --api-token your_api_token
@@ -73,7 +73,7 @@ claude mcp add --transport stdio --scope user jenkins \
   --env MCP_JENKINS_URL="https://pipeline.yourcompany.com,https://scheduler.yourcompany.com" \
   --env MCP_JENKINS_USER="your_username,your_username" \
   --env MCP_JENKINS_API_TOKEN="token1,token2" \
-  -- npx --yes @kud/mcp-jenkins@latest
+  -- npx --yes @salvatore-coppola/mcp-jenkins@latest
 # Instances named "pipeline" and "scheduler" automatically from hostnames
 ```
 
@@ -118,7 +118,7 @@ notepad %APPDATA%\Claude\claude_desktop_config.json
   "mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["--yes", "@kud/mcp-jenkins@latest"],
+      "args": ["--yes", "@salvatore-coppola/mcp-jenkins@latest"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com",
         "MCP_JENKINS_USER": "your_username",
@@ -138,7 +138,7 @@ notepad %APPDATA%\Claude\claude_desktop_config.json
       "command": "npx",
       "args": [
         "--yes",
-        "@kud/mcp-jenkins@latest",
+        "@salvatore-coppola/mcp-jenkins@latest",
         "--url",
         "https://pipeline.yourcompany.com",
         "--user",
@@ -181,7 +181,7 @@ notepad %APPDATA%\Claude\claude_desktop_config.json
       "command": "npx",
       "args": [
         "--yes",
-        "@kud/mcp-jenkins@latest",
+        "@salvatore-coppola/mcp-jenkins@latest",
         "--url",
         "https://pipeline.yourcompany.com",
         "--bearer-token",
@@ -199,7 +199,7 @@ notepad %APPDATA%\Claude\claude_desktop_config.json
   "mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["--yes", "@kud/mcp-jenkins@latest"],
+      "args": ["--yes", "@salvatore-coppola/mcp-jenkins@latest"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com,https://scheduler.yourcompany.com",
         "MCP_JENKINS_USER": "your_username,your_username",
@@ -227,7 +227,7 @@ Settings (Cmd+, / Ctrl+,) → Search "Cline: MCP Settings" → Edit in settings.
   "cline.mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["@kud/mcp-jenkins"],
+      "args": ["@salvatore-coppola/mcp-jenkins"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com",
         "MCP_JENKINS_USER": "your_username",
@@ -245,7 +245,7 @@ Settings (Cmd+, / Ctrl+,) → Search "Cline: MCP Settings" → Edit in settings.
   "cline.mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["@kud/mcp-jenkins"],
+      "args": ["@salvatore-coppola/mcp-jenkins"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com,https://scheduler.yourcompany.com",
         "MCP_JENKINS_USER": "your_username,your_username",
@@ -275,7 +275,7 @@ Settings (Cmd+, / Ctrl+,) → Search "MCP" → Edit Config or open `~/.cursor/mc
   "mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["--yes", "@kud/mcp-jenkins@latest"],
+      "args": ["--yes", "@salvatore-coppola/mcp-jenkins@latest"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com",
         "MCP_JENKINS_USER": "your_username",
@@ -293,7 +293,7 @@ Settings (Cmd+, / Ctrl+,) → Search "MCP" → Edit Config or open `~/.cursor/mc
   "mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["--yes", "@kud/mcp-jenkins@latest"],
+      "args": ["--yes", "@salvatore-coppola/mcp-jenkins@latest"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com,https://scheduler.yourcompany.com",
         "MCP_JENKINS_USER": "your_username,your_username",
@@ -319,7 +319,7 @@ Settings → **AI Settings** → **Model Context Protocol** → Add Server:
   "mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["--yes", "@kud/mcp-jenkins@latest"],
+      "args": ["--yes", "@salvatore-coppola/mcp-jenkins@latest"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com",
         "MCP_JENKINS_USER": "your_username",
@@ -337,7 +337,7 @@ Settings → **AI Settings** → **Model Context Protocol** → Add Server:
   "mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["--yes", "@kud/mcp-jenkins@latest"],
+      "args": ["--yes", "@salvatore-coppola/mcp-jenkins@latest"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com,https://scheduler.yourcompany.com",
         "MCP_JENKINS_USER": "your_username,your_username",
@@ -379,7 +379,7 @@ Create or edit `~/.copilot/mcp-config.json`:
   "mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["--yes", "@kud/mcp-jenkins@latest"],
+      "args": ["--yes", "@salvatore-coppola/mcp-jenkins@latest"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com",
         "MCP_JENKINS_USER": "your_username",
@@ -401,7 +401,7 @@ Then run: `copilot`
       "command": "npx",
       "args": [
         "--yes",
-        "@kud/mcp-jenkins@latest",
+        "@salvatore-coppola/mcp-jenkins@latest",
         "--url",
         "https://pipeline.yourcompany.com",
         "--user",
@@ -424,7 +424,7 @@ copilot --additional-mcp-config '{
     "jenkins": {
       "command": "npx",
       "args": [
-        "--yes", "@kud/mcp-jenkins@latest",
+        "--yes", "@salvatore-coppola/mcp-jenkins@latest",
         "--url", "https://pipeline.yourcompany.com",
         "--user", "your_username",
         "--api-token", "your_api_token"
@@ -454,7 +454,7 @@ For local installation, use `"command": "node"` with path in args:
   "mcpServers": {
     "jenkins": {
       "command": "npx",
-      "args": ["--yes", "@kud/mcp-jenkins@latest"],
+      "args": ["--yes", "@salvatore-coppola/mcp-jenkins@latest"],
       "env": {
         "MCP_JENKINS_URL": "https://pipeline.yourcompany.com,https://scheduler.yourcompany.com",
         "MCP_JENKINS_USER": "your_username,your_username",
@@ -481,7 +481,7 @@ Settings (Cmd+, / Ctrl+,) → **Tools** → **AI Assistant** → **Model Context
 
 - **Name:** Jenkins
 - **Command:** `npx`
-- **Arguments:** `--yes @kud/mcp-jenkins@latest`
+- **Arguments:** `--yes @salvatore-coppola/mcp-jenkins@latest`
 - **Environment Variables:**
   ```
   MCP_JENKINS_URL=https://pipeline.yourcompany.com

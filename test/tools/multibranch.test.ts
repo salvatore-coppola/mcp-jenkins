@@ -75,3 +75,63 @@ describe("a multibranch branch with a slash in its name", () => {
     ).rejects.toMatchObject({ code: "JOB_NOT_FOUND" })
   })
 })
+
+// A folder or multibranch project has no builds of its own. Jenkins answers
+// its lastBuild with a 404, or (2.580, multibranch) with a redirect loop that
+// fetch reports only as "fetch failed". Both must name the container and what
+// it holds, not read as a network failure or a never-built job.
+describe("the last build of a container", () => {
+  it("names a multibranch project and its branches on a 404", async () => {
+    await expect(
+      toolHandlers.jenkins_get_job_status(client, { jobName: "repo" }),
+    ).rejects.toMatchObject({
+      code: "JOB_IS_CONTAINER",
+      message:
+        "repo is a multibranch project, which has no builds of its own; pass one of its branches as jobName. It contains: repo/feature/x.",
+    })
+  })
+
+  it("names a folder and its jobs", async () => {
+    await expect(
+      toolHandlers.jenkins_get_job_status(client, { jobName: "Team" }),
+    ).rejects.toMatchObject({
+      code: "JOB_IS_CONTAINER",
+      message: expect.stringContaining("Team is a folder") as unknown,
+    })
+  })
+
+  it("names a multibranch project when lastBuild redirects until fetch fails", async () => {
+    const answer = fake.fetch.getMockImplementation()!
+    fake.fetch.mockImplementation(async (input: unknown, init?: unknown) => {
+      if (String(input).includes("/job/repo/lastBuild/"))
+        throw new TypeError("fetch failed")
+      return answer(input, init)
+    })
+    const err = await toolHandlers
+      .jenkins_get_job_status(client, { jobName: "repo" })
+      .catch((e: unknown) => e)
+    expect(err).toMatchObject({ code: "JOB_IS_CONTAINER" })
+    expect((err as Error).message).toContain("repo/feature/x")
+  })
+
+  it("leaves a real network failure on a job as it was", async () => {
+    const answer = fake.fetch.getMockImplementation()!
+    fake.fetch.mockImplementation(async (input: unknown, init?: unknown) => {
+      if (String(input).includes("/job/app/lastBuild/"))
+        throw new TypeError("fetch failed")
+      return answer(input, init)
+    })
+    await expect(
+      toolHandlers.jenkins_get_job_status(client, { jobName: "app" }),
+    ).rejects.toThrow("fetch failed")
+  })
+
+  it("still tells a never-built job and a missing one apart", async () => {
+    await expect(
+      toolHandlers.jenkins_get_job_status(client, { jobName: "empty" }),
+    ).rejects.toMatchObject({ code: "NO_BUILDS" })
+    await expect(
+      toolHandlers.jenkins_get_job_status(client, { jobName: "nope" }),
+    ).rejects.toMatchObject({ code: "JOB_NOT_FOUND" })
+  })
+})

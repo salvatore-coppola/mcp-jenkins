@@ -208,6 +208,41 @@ describe("schema types and required properties", () => {
     expect(client.replayBuild).toHaveBeenCalledWith("app", 4, undefined)
   })
 
+  it("refuses a folder with dot segments and keeps the empty root folder", async () => {
+    for (const folder of ["..", "a/../b", "./a"]) {
+      const err = await rejection(call("jenkins_list_jobs", { folder }))
+      expect(err.code).toBe("INVALID_INPUT")
+      const err2 = await rejection(
+        call("jenkins_search_jobs", { query: "x", folder }),
+      )
+      expect(err2.code).toBe("INVALID_INPUT")
+    }
+    noClientCalls()
+    await call("jenkins_list_jobs", { folder: "" })
+    expect(client.tree).toHaveBeenCalledWith("api/json", expect.any(String))
+  })
+
+  it("refuses a diagnose url whose decoded job carries dot segments", async () => {
+    const hostile = [
+      "https://jenkins.example.com/job/..%2F..%2Fmanage/7/",
+      "https://jenkins.example.com/job/a/job/.%2F..%2Fx/7/",
+      "https://jenkins.example.com/job/%E0%A4%A/7/",
+    ]
+    for (const url of hostile) {
+      const err = await rejection(
+        toolHandlers.jenkins_diagnose_build(
+          {
+            ...client,
+            baseUrl: "https://jenkins.example.com",
+          } as unknown as JenkinsClient,
+          { url },
+        ),
+      )
+      expect(err.code).toBe("INVALID_INPUT")
+    }
+    noClientCalls()
+  })
+
   it("has a schema for every handler", () => {
     const names = new Set(rawTools.map((t) => t.name))
     for (const name of Object.keys(toolHandlers))

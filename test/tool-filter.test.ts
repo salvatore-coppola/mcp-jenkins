@@ -34,6 +34,34 @@ describe("selectTools", () => {
   })
 })
 
+describe("selectTools — read-only mode", () => {
+  const readOnlyNames = rawTools
+    .filter((t) => t.annotations?.readOnlyHint === true)
+    .map((t) => t.name)
+
+  it("exposes only read-only tools", () => {
+    expect(
+      names({ allowlist: null, blocklist: [], readOnly: true }),
+    ).toEqual(readOnlyNames)
+  })
+
+  it("drops a write tool even when the allowlist names it", () => {
+    expect(
+      names({
+        allowlist: ["jenkins_list_jobs", "jenkins_delete_job"],
+        blocklist: [],
+        readOnly: true,
+      }),
+    ).toEqual(["jenkins_list_jobs"])
+  })
+
+  it("keeps the old contract when readOnly is absent", () => {
+    expect(names({ allowlist: null, blocklist: [] })).toContain(
+      "jenkins_replay_build",
+    )
+  })
+})
+
 // End to end over stdio: index.ts starts the server on import, so it is
 // spawned as a process, as an MCP client would.
 describe("tools/call honours the filter", () => {
@@ -65,6 +93,40 @@ describe("tools/call honours the filter", () => {
           arguments: { jobName: "app" },
         }),
       ).rejects.toThrow("Unknown tool: jenkins_delete_job")
+    } finally {
+      await client.close()
+    }
+  }, 20000)
+
+  it("refuses a write tool by name in read-only mode", async () => {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [
+        fileURLToPath(
+          new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url),
+        ),
+        fileURLToPath(new URL("../src/index.ts", import.meta.url)),
+      ],
+      env: {
+        PATH: process.env.PATH ?? "",
+        MCP_JENKINS_URL: "https://jenkins.invalid",
+        MCP_JENKINS_BEARER_TOKEN: "x",
+        MCP_JENKINS_READ_ONLY: "true",
+      },
+      stderr: "ignore",
+    })
+    const client = new Client({ name: "test", version: "0" })
+    await client.connect(transport)
+    try {
+      const { tools } = await client.listTools()
+      expect(tools.map((t) => t.name)).toContain("jenkins_list_jobs")
+      expect(tools.map((t) => t.name)).not.toContain("jenkins_replay_build")
+      await expect(
+        client.callTool({
+          name: "jenkins_replay_build",
+          arguments: { jobName: "app", buildNumber: 1 },
+        }),
+      ).rejects.toThrow("Unknown tool: jenkins_replay_build")
     } finally {
       await client.close()
     }

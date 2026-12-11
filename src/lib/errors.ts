@@ -16,7 +16,7 @@ export const isNotFound = (err: unknown): boolean => statusOf(err) === 404
 
 // A request the core aborted at its deadline surfaces as status 0 with the
 // abort reason in the message.
-const isTimeout = (err: unknown): boolean => {
+export const isTimeout = (err: unknown): boolean => {
   const e = err as { name?: unknown; message?: unknown; status?: unknown }
   if (e?.name === "AbortError" || e?.name === "TimeoutError") return true
   return (

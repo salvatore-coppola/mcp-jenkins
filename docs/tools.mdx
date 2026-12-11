@@ -5,7 +5,7 @@ description: Full reference for all 38 Jenkins MCP tools, grouped by area.
 
 The server exposes **39 tools** covering ~95% of Jenkins API operations. Every tool
 accepts an optional `instance` parameter to target a specific Jenkins server when
-[multiple instances](/projects/mcp-jenkins/docs/configuration) are configured.
+[multiple instances](./configuration.mdx) are configured.
 
 ## 📋 Job Operations (12 tools)
 
@@ -33,7 +33,7 @@ accepts an optional `instance` parameter to target a specific Jenkins server whe
 | `jenkins_trigger_build`       | Trigger a new build        |
 | `jenkins_stop_build`          | Stop/abort running build   |
 | `jenkins_delete_build`        | Delete a build             |
-| `jenkins_replay_build`        | Replay a pipeline build    |
+| `jenkins_replay_build`        | Replay a pipeline build (⚠️ a modified `mainScript` requires confirm) |
 | `jenkins_get_console_log`     | Get build console output   |
 | `jenkins_get_build_changes`   | Get Git commits for build  |
 | `jenkins_get_pipeline_stages` | Get pipeline stage status  |
@@ -45,7 +45,7 @@ accepts an optional `instance` parameter to target a specific Jenkins server whe
 | -------------------------- | -------------------------- |
 | `jenkins_get_test_results` | Get test pass/fail counts  |
 | `jenkins_list_artifacts`   | List build artifacts       |
-| `jenkins_get_artifact`     | Download artifact (base64) |
+| `jenkins_get_artifact`     | Download artifact (base64, up to ~765 KB) |
 
 ## 📊 Queue Management (2 tools)
 

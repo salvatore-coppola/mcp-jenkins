@@ -48,6 +48,8 @@ Store the token securely - you'll need it for configuration:
 --env MCP_JENKINS_API_TOKEN=your_token
 ```
 
+> ⚠️ **Prefer environment variables to `--api-token` / `--bearer-token`.** A command-line argument is visible to every user of the machine in the process list (`ps`). Use an `https://` URL, and never put the credential inside it (`https://user:token@host` is refused at startup).
+
 ## 🕶️ Anonymous Instances
 
 For Jenkins instances with no authentication, pass `--anonymous` (or set

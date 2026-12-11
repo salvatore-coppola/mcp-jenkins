@@ -26,7 +26,7 @@ CI/CD workflows, with native integration for Claude Desktop and the Claude Code 
 ### Prerequisites
 
 - Node.js 22+
-- A Jenkins API token (see [Authentication](/projects/mcp-jenkins/docs/authentication))
+- A Jenkins API token (see [Authentication](./authentication.mdx))
 
 ### Install
 
@@ -35,13 +35,13 @@ claude mcp add --transport stdio --scope user jenkins \
   --env MCP_JENKINS_URL=https://your-jenkins.com \
   --env MCP_JENKINS_USER=your_username \
   --env MCP_JENKINS_API_TOKEN=your_token \
-  -- npx --yes @kud/mcp-jenkins@latest
+  -- npx --yes @salvatore-coppola/mcp-jenkins@latest
 ```
 
 ✅ Done! Now you can use Jenkins commands in your AI assistant.
 
 For per-client setup (Claude Desktop, Cursor, VSCode, JetBrains, and more), see the
-[Installation](/projects/mcp-jenkins/docs/installation) guide.
+[Installation](./installation.mdx) guide.
 
 ## 💬 Example Conversations
 
@@ -75,11 +75,11 @@ AI: *Shows Jenkins version*
 
 ## 📚 Documentation
 
-- [Installation](/projects/mcp-jenkins/docs/installation) - Per-client setup guides
-- [Tools](/projects/mcp-jenkins/docs/tools) - Full reference for all 39 tools
-- [Configuration](/projects/mcp-jenkins/docs/configuration) - Priority system, multi-instance, tool filtering
-- [Authentication](/projects/mcp-jenkins/docs/authentication) - Getting and using a Jenkins API token
-- [Troubleshooting](/projects/mcp-jenkins/docs/troubleshooting) - Common issues and fixes
+- [Installation](./installation.mdx) - Per-client setup guides
+- [Tools](./tools.mdx) - Full reference for all 39 tools
+- [Configuration](./configuration.mdx) - Priority system, multi-instance, tool filtering
+- [Authentication](./authentication.mdx) - Getting and using a Jenkins API token
+- [Troubleshooting](./troubleshooting.mdx) - Common issues and fixes
 
 ## 📊 Tech Stack
 
@@ -92,4 +92,4 @@ AI: *Shows Jenkins version*
 
 ## 📄 License
 
-MIT License - see the [LICENSE](https://github.com/kud/mcp-jenkins/blob/main/LICENSE) file.
+MIT License - see the [LICENSE](https://github.com/salvatore-coppola/mcp-jenkins/blob/main/LICENSE) file.

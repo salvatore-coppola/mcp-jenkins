@@ -1,5 +1,5 @@
 import { JenkinsClient } from "../lib/client.js"
-import { Errors } from "../common/index.js"
+import { Errors, McpError } from "../common/index.js"
 import { statusOf } from "../lib/errors.js"
 import { buildNotFoundError } from "../lib/builds.js"
 import { checkJobName, parseBuildNumber } from "../tool-input.js"
@@ -8,6 +8,7 @@ export interface ReplayBuildInput {
   jobName: string
   buildNumber: number
   mainScript?: string
+  confirm?: boolean
 }
 
 export const replayBuild = async (
@@ -19,6 +20,15 @@ export const replayBuild = async (
   const jobName = checkJobName(input.jobName)
   const buildNumber = parseBuildNumber(input.buildNumber) as number
   const { mainScript } = input
+  // A replacement script is arbitrary Groovy run with this server's Jenkins
+  // credentials, so it needs the same explicit opt-in as a restart. Replaying
+  // the original script unchanged does not.
+  if (mainScript !== undefined && input.confirm !== true)
+    throw new McpError(
+      "CONFIRM_REQUIRED",
+      "Set confirm: true to replay with a modified pipeline script (it runs on Jenkins with the configured credentials).",
+      400,
+    )
   try {
     return await client.replayBuild(jobName, buildNumber, mainScript)
   } catch (err) {

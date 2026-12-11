@@ -89,6 +89,12 @@ export const checkJobName = (value: unknown, field = "jobName") => {
   return value
 }
 
+// A folder to list or search: a job full name, or empty for the root.
+const checkFolder = (value: unknown, field: string) => {
+  if (typeof value === "string" && value.trim() === "") return value
+  return checkJobName(value, field)
+}
+
 // Node and view names are one encoded segment each: only "." and ".." escape.
 const checkSingleName = (value: unknown, field: string) => {
   if (typeof value !== "string" || value.trim() === "")
@@ -114,6 +120,7 @@ const PATH_RULES: Record<string, (value: unknown, field: string) => unknown> = {
   jobName: checkJobName,
   fromName: checkJobName,
   newName: checkJobName,
+  folder: checkFolder,
   nodeName: checkSingleName,
   viewName: checkSingleName,
   queueId: checkWholeNumber(1),

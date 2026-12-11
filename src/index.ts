@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createRequire } from "node:module"
 import { Server } from "@modelcontextprotocol/sdk/server/index.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import {
@@ -41,7 +42,7 @@ import { rawTools } from "./tool-manifest.js"
 import { toolHandlers } from "./tool-handlers.js"
 import { selectTools } from "./tool-filter.js"
 
-const { allowlist, blocklist } = loadToolFilter()
+const { allowlist, blocklist, readOnly } = loadToolFilter()
 
 if (allowlist && blocklist.length) {
   logger.warn(
@@ -49,13 +50,20 @@ if (allowlist && blocklist.length) {
   )
 }
 
-const filteredRawTools = selectTools(rawTools, { allowlist, blocklist })
+const filteredRawTools = selectTools(rawTools, {
+  allowlist,
+  blocklist,
+  readOnly,
+})
 const exposedToolNames = new Set(filteredRawTools.map((t) => t.name))
 
 if (allowlist) {
   logger.info("Tool allowlist active", { tools: allowlist })
 } else if (blocklist.length) {
   logger.info("Tool blocklist active", { blocked: blocklist })
+}
+if (readOnly) {
+  logger.info("Read-only mode active", { tools: filteredRawTools.length })
 }
 
 const tools = filteredRawTools.map(injectInstance)
@@ -127,6 +135,8 @@ Options:
 Authentication:
   Either provide --bearer-token OR both --user and --api-token
   OR use --anonymous for Jenkins instances with no authentication
+  Prefer the MCP_JENKINS_* variables for tokens: command-line arguments
+  are visible to other users in the process list.
 
 Slow Jenkins:
   Every request is bounded by one deadline, 30 s by default. A large or busy
@@ -137,7 +147,9 @@ Slow Jenkins:
 Tool Filtering (via environment variables):
   MCP_JENKINS_ALLOW_TOOLS=<tool1>,<tool2>  Allowlist — expose only these tools
   MCP_JENKINS_BLOCK_TOOLS=<tool1>,<tool2>  Blocklist — hide these tools
-  If both are set, MCP_JENKINS_ALLOW_TOOLS takes precedence.
+  MCP_JENKINS_READ_ONLY=true               Expose only tools that never change Jenkins
+  If both lists are set, MCP_JENKINS_ALLOW_TOOLS takes precedence; read-only
+  mode applies on top of either.
 
 Examples:
   # Bearer token auth (via CLI)
@@ -154,9 +166,9 @@ Examples:
   MCP_JENKINS_BEARER_TOKEN=abc123 \\
   mcp-jenkins
 
-  # Read-only monitoring (block all write tools)
-  MCP_JENKINS_BLOCK_TOOLS=jenkins_trigger_build,jenkins_stop_build,jenkins_delete_build,jenkins_cancel_queue,jenkins_enable_job,jenkins_disable_job,jenkins_delete_job,jenkins_create_job,jenkins_update_job_config,jenkins_rename_job,jenkins_copy_job,jenkins_toggle_node_offline,jenkins_quiet_down,jenkins_cancel_quiet_down,jenkins_safe_restart,jenkins_replay_build \\
-  mcp-jenkins --url https://jenkins.example.com --bearer-token abc123
+  # Read-only monitoring (every write tool hidden and refused)
+  MCP_JENKINS_READ_ONLY=true MCP_JENKINS_BEARER_TOKEN=abc123 \\
+  mcp-jenkins --url https://jenkins.example.com
 
   # Slow instance: give every request 60 s instead of the 30 s default
   mcp-jenkins --url https://jenkins.example.com --bearer-token abc123 --timeout-ms 60000
@@ -173,11 +185,17 @@ Examples:
   return args
 }
 
+// The version the server reports is the package's own, read at runtime from
+// package.json (one level above both src/ and dist/), so it cannot drift.
+const { version: packageVersion } = createRequire(import.meta.url)(
+  "../package.json",
+) as { version: string }
+
 // Create MCP server instance
 const server = new Server(
   {
     name: "jenkins-mcp-server",
-    version: "0.9.1",
+    version: packageVersion,
   },
   {
     capabilities: {

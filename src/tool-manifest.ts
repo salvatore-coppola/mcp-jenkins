@@ -424,7 +424,7 @@ export const rawTools: Tool[] = [
   {
     name: "jenkins_replay_build",
     description:
-      "Replay/rerun a pipeline build, optionally with a modified pipeline script",
+      "Replay/rerun a pipeline build, optionally with a modified pipeline script (a modified script requires confirm: true)",
     inputSchema: {
       type: "object",
       properties: {
@@ -441,10 +441,16 @@ export const rawTools: Tool[] = [
           description:
             "Optional Groovy pipeline script to use instead of the original. When omitted, the original build script is replayed unchanged.",
         },
+        confirm: {
+          type: "boolean",
+          description:
+            "Must be true when mainScript is given: the script runs on Jenkins with the configured credentials",
+          default: false,
+        },
       },
       required: ["jobName", "buildNumber"],
     },
-    annotations: WRITE,
+    annotations: DESTRUCT,
   },
   {
     name: "jenkins_get_queue",
@@ -589,7 +595,7 @@ export const rawTools: Tool[] = [
       },
       required: ["jobName", "configXml"],
     },
-    annotations: WRITE,
+    annotations: DESTRUCT,
   },
   {
     name: "jenkins_update_job_config",

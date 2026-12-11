@@ -4,6 +4,35 @@ All notable changes to this project are documented here.
 
 ---
 
+## [Unreleased]
+
+The project is now the fork `@salvatore-coppola/mcp-jenkins` ([salvatore-coppola/mcp-jenkins](https://github.com/salvatore-coppola/mcp-jenkins)) of `@kud/mcp-jenkins`.
+
+### 💥 Breaking Changes
+
+- A credential list (`MCP_JENKINS_USER`, `MCP_JENKINS_API_TOKEN`, `MCP_JENKINS_BEARER_TOKEN`) must give one value per URL, or a single value only when every URL is on the same server. A shorter list used to fall back to its first value, sending that token to every other instance.
+- `jenkins_replay_build` with a `mainScript` now requires `confirm: true`. Replaying the original script is unchanged.
+- A Jenkins URL that embeds credentials, or uses a scheme other than `https:`/`http:`, is refused at startup.
+
+### ✨ Features
+
+- `MCP_JENKINS_READ_ONLY=true` exposes only the tools that never change Jenkins, on top of the allow/block lists.
+
+### 🐛 Bug Fixes
+
+- `jenkins_get_job_status` (and the console log or diagnosis of a job's latest build) on a folder or multibranch project now answers `JOB_IS_CONTAINER`, naming its branches or jobs, instead of a bare "fetch failed" from Jenkins' redirect loop or a misleading "has no builds yet".
+
+### 🔒 Security
+
+- `jenkins_replay_build` and `jenkins_create_job` are annotated destructive: both run caller-supplied pipeline code.
+- A `pattern` on `jenkins_get_console_log` runs in a worker with a 5 s deadline, so a backtracking regex can no longer freeze the server.
+- `jenkins_get_artifact` refuses an artifact too large for one tool result instead of returning truncated base64.
+- The `folder` of `jenkins_list_jobs`/`jenkins_search_jobs` and the job read from a `jenkins_diagnose_build` URL get the same checks as `jobName`.
+- A warning is logged when credentials would travel over plain `http://`.
+- `package-lock.json` is committed; CI and release use `npm ci`, pinned action SHAs and a pinned npm, and the release job runs no install scripts.
+
+---
+
 ## [4.0.0] — 2026-11-10
 
 ### 💥 Breaking Changes

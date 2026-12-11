@@ -6,7 +6,7 @@ Official API docs: https://www.jenkins.io/doc/book/using/remote-access-api/
 
 ## Distribution
 
-Published to npm as `@kud/mcp-jenkins` and run as an stdio server — `npx --yes @kud/mcp-jenkins@latest`, a global install, or `/plugin install`. The client spawns and owns the process.
+Published to npm as `@salvatore-coppola/mcp-jenkins` and run as an stdio server — `npx --yes @salvatore-coppola/mcp-jenkins@latest`, a global install, or `/plugin install`. The client spawns and owns the process.
 
 Container packaging (Dockerfile, ghcr publishing) is therefore out of scope: images serve remote or containerised MCP hosting, where something else manages the process lifecycle. That is not how this server is consumed, so an image would be a release surface with no users behind it. Decline such contributions with the reason rather than a bare "no" — see PR #15.
 

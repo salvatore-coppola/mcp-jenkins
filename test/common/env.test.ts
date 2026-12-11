@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import {
   loadToolFilter,
   loadAllJenkinsInstances,
@@ -9,6 +9,15 @@ describe("loadToolFilter", () => {
   afterEach(() => {
     delete process.env["MCP_JENKINS_ALLOW_TOOLS"]
     delete process.env["MCP_JENKINS_BLOCK_TOOLS"]
+    delete process.env["MCP_JENKINS_READ_ONLY"]
+  })
+
+  it("leaves read-only mode off unless MCP_JENKINS_READ_ONLY is true", () => {
+    expect(loadToolFilter().readOnly).toBe(false)
+    process.env["MCP_JENKINS_READ_ONLY"] = "yes"
+    expect(loadToolFilter().readOnly).toBe(false)
+    process.env["MCP_JENKINS_READ_ONLY"] = " TRUE "
+    expect(loadToolFilter().readOnly).toBe(true)
   })
 
   it("returns null allowlist and empty blocklist when no env vars set", () => {
@@ -224,6 +233,95 @@ describe("loadAllJenkinsInstances — 2-tier priority", () => {
     const instances = loadAllJenkinsInstances({})
     expect(instances.get("pipeline")!.JENKINS_ANONYMOUS).toBe(true)
     expect(instances.get("scheduler")!.JENKINS_ANONYMOUS).toBeUndefined()
+  })
+
+  // Previous contract: a short credential list fell back to its first value
+  // for every later instance, whatever host it pointed at.
+  it("no longer reuses one token for instances on different servers", () => {
+    process.env["MCP_JENKINS_URL"] =
+      "https://pipeline.example.com,https://other.example.org"
+    process.env["MCP_JENKINS_USER"] = "admin"
+    process.env["MCP_JENKINS_API_TOKEN"] = "token1"
+
+    expect(() => loadAllJenkinsInstances({})).toThrow(
+      "MCP_JENKINS_USER has one value but MCP_JENKINS_URL names 2 different servers",
+    )
+  })
+
+  it("never sends instance 1's bearer token to an instance configured for basic auth", () => {
+    process.env["MCP_JENKINS_URL"] =
+      "https://pipeline.example.com,https://other.example.org"
+    process.env["MCP_JENKINS_BEARER_TOKEN"] = "bearer1"
+    process.env["MCP_JENKINS_USER"] = ",admin"
+    process.env["MCP_JENKINS_API_TOKEN"] = ",token2"
+
+    expect(() => loadAllJenkinsInstances({})).toThrow(
+      "MCP_JENKINS_BEARER_TOKEN has one value",
+    )
+
+    process.env["MCP_JENKINS_BEARER_TOKEN"] = "bearer1,"
+    const instances = loadAllJenkinsInstances({})
+    expect(instances.get("pipeline")!.JENKINS_BEARER_TOKEN).toBe("bearer1")
+    expect(instances.get("other")!.JENKINS_BEARER_TOKEN).toBeUndefined()
+    expect(instances.get("other")!.JENKINS_API_TOKEN).toBe("token2")
+  })
+
+  it("still shares one credential between instances on the same server", () => {
+    process.env["MCP_JENKINS_INSTANCES"] = "ci,prod"
+    process.env["MCP_JENKINS_URL"] =
+      "https://jenkins.example.com/ci,https://jenkins.example.com/prod"
+    process.env["MCP_JENKINS_USER"] = "admin"
+    process.env["MCP_JENKINS_API_TOKEN"] = "token"
+
+    const instances = loadAllJenkinsInstances({})
+    expect(instances.get("prod")!.JENKINS_USER).toBe("admin")
+    expect(instances.get("prod")!.JENKINS_API_TOKEN).toBe("token")
+  })
+
+  it("rejects a credential list whose length matches neither one nor the URLs", () => {
+    process.env["MCP_JENKINS_URL"] =
+      "https://a.example.com,https://b.example.com,https://c.example.com"
+    process.env["MCP_JENKINS_BEARER_TOKEN"] = "t1,t2"
+
+    expect(() => loadAllJenkinsInstances({})).toThrow(
+      "MCP_JENKINS_BEARER_TOKEN has 2 values but MCP_JENKINS_URL has 3",
+    )
+  })
+
+  it("rejects credentials embedded in the URL", () => {
+    process.env["MCP_JENKINS_INSTANCES"] = "ci"
+    process.env["MCP_JENKINS_URL"] = "https://admin:secret@jenkins.example.com"
+    process.env["MCP_JENKINS_BEARER_TOKEN"] = "x"
+
+    expect(() => loadAllJenkinsInstances({})).toThrow("contains credentials")
+  })
+
+  it("rejects a URL that is not http or https", () => {
+    process.env["MCP_JENKINS_INSTANCES"] = "ci"
+    process.env["MCP_JENKINS_URL"] = "file:///etc/passwd"
+    process.env["MCP_JENKINS_BEARER_TOKEN"] = "x"
+
+    expect(() => loadAllJenkinsInstances({})).toThrow("only https: and http:")
+  })
+
+  it("warns when credentials would travel over plain http", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      process.env["MCP_JENKINS_URL"] = "http://jenkins.example.com"
+      process.env["MCP_JENKINS_BEARER_TOKEN"] = "x"
+      loadAllJenkinsInstances({})
+      expect(spy.mock.calls.map((c) => String(c[0])).join("\n")).toContain(
+        "plain http",
+      )
+
+      spy.mockClear()
+      delete process.env["MCP_JENKINS_BEARER_TOKEN"]
+      process.env["MCP_JENKINS_ANONYMOUS"] = "true"
+      loadAllJenkinsInstances({})
+      expect(spy).not.toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   it("cliArgs.jenkinsAnonymous takes precedence over MCP_JENKINS_ANONYMOUS env var", () => {

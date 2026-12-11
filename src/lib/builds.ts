@@ -1,6 +1,6 @@
 import { JenkinsClient } from "@kud/jenkins"
 import { Errors, McpError } from "../common/index.js"
-import { isNotFound } from "./errors.js"
+import { isNotFound, isTimeout, statusOf } from "./errors.js"
 import { withJobPath } from "./paths.js"
 
 // The exact set of fields normalizeBuild reads. Sent as a `tree` filter so
@@ -99,9 +99,80 @@ export const getRecentBuilds = async (
   }
 }
 
+const CONTAINER_KINDS: [RegExp, string][] = [
+  [/MultiBranchProject$/, "multibranch project"],
+  [/OrganizationFolder$/, "organization folder"],
+]
+const MAX_LISTED_CHILDREN = 10
+
+// A multibranch branch is named in the API as it appears in its URL segment
+// ("feature%2Fx"); the caller passes it decoded, as "repo/feature/x".
+const decodeName = (name: string): string => {
+  try {
+    return decodeURIComponent(name)
+  } catch {
+    return name
+  }
+}
+
+// A folder or multibranch project has no builds of its own. Say so, and name
+// what it holds, rather than let it read as a job that was never built.
+const containerError = (
+  jobName: string,
+  item: { _class?: unknown; jobs: unknown[] },
+): McpError => {
+  const cls = typeof item._class === "string" ? item._class : ""
+  const kind =
+    CONTAINER_KINDS.find(([re]) => re.test(cls))?.[1] ?? "folder"
+  const noun = kind === "multibranch project" ? "branches" : "jobs"
+  const names = item.jobs
+    .map((j) => (j as { name?: unknown })?.name)
+    .filter((n): n is string => typeof n === "string" && n !== "")
+    .map((n) => `${jobName}/${decodeName(n)}`)
+  const listed = names.length
+    ? ` It contains: ${names.slice(0, MAX_LISTED_CHILDREN).join(", ")}${names.length > MAX_LISTED_CHILDREN ? ", …" : ""}.`
+    : ` It has no ${noun} yet.`
+  return new McpError(
+    "JOB_IS_CONTAINER",
+    `${jobName} is a ${kind}, which has no builds of its own; pass one of its ${noun} as jobName.${listed}`,
+    400,
+  )
+}
+
+// What the item named jobName is, read once: missing, a container (folder,
+// multibranch project) with its children, or a job.
+const readItem = async (
+  client: JenkinsClient,
+  jobName: string,
+): Promise<
+  | { kind: "missing" }
+  | { kind: "container"; item: { _class?: unknown; jobs: unknown[] } }
+  | { kind: "job" }
+> => {
+  try {
+    const item = await withJobPath(client, jobName, (p) =>
+      client.tree(
+        `${p}/api/json`,
+        `_class,jobs[name]{0,${MAX_LISTED_CHILDREN + 1}}`,
+      ),
+    )
+    return Array.isArray(item?.jobs)
+      ? { kind: "container", item }
+      : { kind: "job" }
+  } catch (err) {
+    if (isNotFound(err)) return { kind: "missing" }
+    throw err
+  }
+}
+
 // The lastBuild URL 404s both when the job is gone and when it has never been
 // built; a never-built job gets its own error rather than pretending to be
 // missing, and callers rely on this throwing rather than returning null.
+//
+// A folder or multibranch project has no lastBuild either. Some Jenkins
+// answer it with a 404; others (2.580 with a multibranch project) redirect it
+// to a URL that redirects again, until fetch gives up with a bare "fetch
+// failed" and no status. Both cases read the item once to name it properly.
 export const getLastBuild = async (
   client: JenkinsClient,
   jobName: string,
@@ -112,10 +183,13 @@ export const getLastBuild = async (
     )
     return normalizeBuild(raw)
   } catch (err) {
-    if (isNotFound(err)) {
-      if (await jobExists(client, jobName)) throw Errors.noBuilds(jobName)
-      throw Errors.jobNotFound(jobName)
-    }
+    const noStatus = statusOf(err) === undefined && !isTimeout(err)
+    if (!isNotFound(err) && !noStatus) throw err
+    const found = await readItem(client, jobName).catch(() => null)
+    if (found?.kind === "container") throw containerError(jobName, found.item)
+    if (!isNotFound(err)) throw err
+    if (found?.kind === "missing") throw Errors.jobNotFound(jobName)
+    if (found?.kind === "job") throw Errors.noBuilds(jobName)
     throw err
   }
 }

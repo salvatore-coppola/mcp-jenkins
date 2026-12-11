@@ -1,5 +1,5 @@
 {
-  "name": "@kud/mcp-jenkins",
+  "name": "@salvatore-coppola/mcp-jenkins",
   "version": "4.0.0",
   "description": "Jenkins MCP server with bearer token authentication support",
   "type": "module",
@@ -37,10 +37,13 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/kud/mcp-jenkins.git"
+    "url": "https://github.com/salvatore-coppola/mcp-jenkins.git"
   },
-  "homepage": "https://kud.io/projects/mcp-jenkins",
-  "author": "kud",
+  "homepage": "https://github.com/salvatore-coppola/mcp-jenkins#readme",
+  "bugs": {
+    "url": "https://github.com/salvatore-coppola/mcp-jenkins/issues"
+  },
+  "author": "Salvatore Coppola",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -51,9 +54,9 @@
   },
   "devDependencies": {
     "@types/node": "^25.6.0",
-    "@vitest/ui": "4.1.4",
+    "@vitest/ui": "4.1.12",
     "tsx": "^4.21.0",
     "typescript": "^6.0.3",
-    "vitest": "4.1.4"
+    "vitest": "4.1.12"
   }
 }
