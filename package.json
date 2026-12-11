@@ -1,6 +1,6 @@
 {
   "name": "@salvatore-coppola/mcp-jenkins",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Jenkins MCP server with bearer token authentication support",
   "type": "module",
   "main": "dist/index.js",

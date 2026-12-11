@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ---
 
+## [5.0.1] — 2026-12-11
+
+### 🔧 Release
+
+- Published from GitHub Actions through npm trusted publishing, with a provenance attestation naming the workflow and commit that built the package. No code changes since 5.0.0.
+
+---
+
 ## [5.0.0] — 2026-12-11
 
 The project is now the fork `@salvatore-coppola/mcp-jenkins` ([salvatore-coppola/mcp-jenkins](https://github.com/salvatore-coppola/mcp-jenkins)) of `@kud/mcp-jenkins`.
