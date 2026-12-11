@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 ---
 
-## [Unreleased]
+## [5.0.0] — 2026-12-11
 
 The project is now the fork `@salvatore-coppola/mcp-jenkins` ([salvatore-coppola/mcp-jenkins](https://github.com/salvatore-coppola/mcp-jenkins)) of `@kud/mcp-jenkins`.
 

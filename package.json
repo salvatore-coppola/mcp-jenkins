@@ -1,6 +1,6 @@
 {
   "name": "@salvatore-coppola/mcp-jenkins",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "Jenkins MCP server with bearer token authentication support",
   "type": "module",
   "main": "dist/index.js",
@@ -13,6 +13,9 @@
     "README.md",
     "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "build:watch": "tsc -p tsconfig.json --watch",
